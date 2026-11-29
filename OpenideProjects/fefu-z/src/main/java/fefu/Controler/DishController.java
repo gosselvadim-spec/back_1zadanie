@@ -56,4 +56,9 @@ public class DishController {
     public Dishes transferDish(@PathVariable String id, @PathVariable String newChefId) {
         return kitchenService.transferDishToAnotherChef(id, newChefId);
     }
+
+    @PostMapping("/{id}/finish")
+    public Dishes finishCooking(@PathVariable String id) {
+        return kitchenService.finishCooking(id);
+    }
 }

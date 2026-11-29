@@ -44,26 +44,55 @@ public class KitchenService {
                 .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
 
         if (!"CREATED".equals(dish.getStatus())) {
-            throw new IllegalArgumentException("Блюдо уже готовится или подано");
+            throw new IllegalStateException("Блюдо уже готовится или подано");
         }
 
         Chef chef = dish.getChef();
-
-        int activeCount = 0;
-        for (Dishes d : chef.getActiveDishes()) {
-            if ("COOKING".equals(d.getStatus())) {
-                activeCount++;
-            }
-        }
-
         int limit = "ulti".equals(chef.getType()) ? 10 : 3;
-        if (activeCount >= limit) {
+        if (chef.getCookingCount() >= limit) {
             throw new IllegalStateException("Повар перегружен");
         }
 
         dish.setStatus("COOKING");
-        dishRepository.save(dish);
-        return dish;
+        chef.setCookingCount(chef.getCookingCount() + 1);
+        chefRepository.save(chef);
+        return dishRepository.save(dish);
+    }
+
+    @Transactional
+    public Dishes finishCooking(String dishId) {
+        Dishes dish = dishRepository.findById(dishId)
+                .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
+
+        if (!"COOKING".equals(dish.getStatus())) {
+            throw new IllegalStateException("Блюдо не готовится");
+        }
+
+        Chef chef = dish.getChef();
+        dish.setStatus("SERVED");
+        chef.setCookingCount(chef.getCookingCount() - 1);
+        chefRepository.save(chef);
+        return dishRepository.save(dish);
+    }
+
+    @Transactional
+    public Dishes transferDishToAnotherChef(String dishId, String newChefId) {
+        Dishes dish = dishRepository.findById(dishId)
+                .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
+        Chef newChef = chefRepository.findById(newChefId)
+                .orElseThrow(() -> new IllegalArgumentException("Новый повар не найден"));
+
+        if (!"CREATED".equals(dish.getStatus())) {
+            throw new IllegalStateException("Нельзя передавать готовое блюдо");
+        }
+
+        int limit = "ulti".equals(newChef.getType()) ? 10 : 3;
+        if (newChef.getCookingCount() >= limit) {
+            throw new IllegalStateException("Новый повар перегружен");
+        }
+
+        dish.setChef(newChef);
+        return dishRepository.save(dish);
     }
 
     public List<Chef> getChefs(String typeFilter) {
@@ -95,7 +124,7 @@ public class KitchenService {
         Dishes dish = dishRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
         if (!"CREATED".equals(dish.getStatus())) {
-            throw new IllegalStateException("Можно удалить только блюда в статусе CREATED");
+            throw new IllegalStateException("Можно удалять только блюда в статусе CREATED");
         }
         dishRepository.deleteById(id);
     }
@@ -119,18 +148,5 @@ public class KitchenService {
         }
 
         chefRepository.deleteById(id);
-    }
-
-    @Transactional
-    public Dishes transferDishToAnotherChef(String dishId, String newChefId) {
-        Dishes dish = dishRepository.findById(dishId)
-                .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
-
-        Chef newChef = chefRepository.findById(newChefId)
-                .orElseThrow(() -> new IllegalArgumentException("Новый повар не найден"));
-
-        dish.setChef(newChef);
-
-        return dishRepository.save(dish);
     }
 }

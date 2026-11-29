@@ -49,18 +49,14 @@ class ServiceTest {
     void cook_ChefOverloaded_ThrowsException() {
         Chef chef = new Chef("1", "Иван", "medium");
         Dishes dish = new Dishes("123", "Борщ", chef);
-        Dishes d1 = new Dishes("a1", "Суп", chef); d1.setStatus("COOKING");
-        Dishes d2 = new Dishes("a2", "Салат", chef); d2.setStatus("COOKING");
-        Dishes d3 = new Dishes("a3", "Каша", chef); d3.setStatus("COOKING");
-        chef.getActiveDishes().add(d1);
-        chef.getActiveDishes().add(d2);
-        chef.getActiveDishes().add(d3);
+        chef.setCookingCount(3);
 
         when(dishRepository.findById("123")).thenReturn(Optional.of(dish));
 
-        assertThrows(IllegalStateException.class, () -> {
+        Exception exception = assertThrows(IllegalStateException.class, () -> {
             kitchenService.cook("123");
         });
+        assertEquals("Повар перегружен", exception.getMessage());
     }
 
     @Test
@@ -76,5 +72,22 @@ class ServiceTest {
         Dishes result = kitchenService.transferDishToAnotherChef("123", "2");
 
         assertEquals(newChef, result.getChef());
+    }
+
+    @Test
+    void transferDish_ToOverloadedChef_ThrowsException() {
+        Chef oldChef = new Chef("1", "Иван", "medium");
+        Dishes dish = new Dishes("123", "Борщ", oldChef);
+        Chef newChef = new Chef("2", "Петр", "medium");
+        newChef.setCookingCount(3); // Лимит для medium = 3
+
+        when(dishRepository.findById("123")).thenReturn(Optional.of(dish));
+        when(chefRepository.findById("2")).thenReturn(Optional.of(newChef));
+
+        Exception exception = assertThrows(IllegalStateException.class, () -> {
+            kitchenService.transferDishToAnotherChef("123", "2");
+        });
+
+        assertEquals("Новый повар перегружен", exception.getMessage());
     }
 }

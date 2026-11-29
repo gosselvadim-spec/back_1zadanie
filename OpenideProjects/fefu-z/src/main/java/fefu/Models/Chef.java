@@ -12,6 +12,7 @@ public class Chef {
     private String name;
     private String type;
 
+    private int cookingCount = 0;
     @OneToMany(mappedBy = "chef", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Dishes> activeDishes = new ArrayList<>();
 
@@ -30,4 +31,6 @@ public class Chef {
     public void setType(String type) { this.type = type; }
     public List<Dishes> getActiveDishes() { return activeDishes; }
     public void setActiveDishes(List<Dishes> activeDishes) { this.activeDishes = activeDishes; }
+    public int getCookingCount() { return cookingCount; }
+    public void setCookingCount(int cookingCount) { this.cookingCount = cookingCount; }
 }
