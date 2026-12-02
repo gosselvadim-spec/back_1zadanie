@@ -1,0 +1,1 @@
+ALTER TABLE chefs ADD COLUMN cooking_count INT DEFAULT 0;
