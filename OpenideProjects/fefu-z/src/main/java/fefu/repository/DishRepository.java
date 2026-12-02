@@ -9,6 +9,9 @@ import java.util.List;
 
 @Repository
 public interface DishRepository extends JpaRepository<Dishes, String> {
+    @Override
     @EntityGraph(attributePaths = {"chef"})
     List<Dishes> findAll();
+
+
 }

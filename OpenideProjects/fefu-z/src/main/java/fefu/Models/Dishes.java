@@ -11,6 +11,7 @@ public class Dishes {
     private String id;
     private String name;
     private String status;
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
