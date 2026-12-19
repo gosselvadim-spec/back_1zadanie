@@ -13,6 +13,10 @@ public class Chef {
     private String type;
     private int cookingCount = 0;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User owner;
+
     @OneToMany(mappedBy = "chef", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Dishes> activeDishes = new ArrayList<>();
 
@@ -35,4 +39,6 @@ public class Chef {
     public void setActiveDishes(List<Dishes> activeDishes) { this.activeDishes = activeDishes; }
     public int getCookingCount() { return cookingCount; }
     public void setCookingCount(int cookingCount) { this.cookingCount = cookingCount; }
+    public User getOwner() { return owner; }
+    public void setOwner(User owner) { this.owner = owner; }
 }

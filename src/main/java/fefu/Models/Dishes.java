@@ -20,6 +20,11 @@ public class Dishes {
     @JsonIgnore
     private Chef chef;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnore
+    private User owner;
+
     public Dishes() {}
 
     public Dishes(String id, String name, Chef chef) {
@@ -40,4 +45,6 @@ public class Dishes {
     public void setChef(Chef chef) { this.chef = chef; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public User getOwner() { return owner; }
+    public void setOwner(User owner) { this.owner = owner; }
 }

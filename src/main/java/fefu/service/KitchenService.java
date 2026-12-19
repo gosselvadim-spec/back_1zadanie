@@ -2,13 +2,15 @@ package fefu.service;
 
 import fefu.Models.Chef;
 import fefu.Models.Dishes;
+import fefu.Models.User;
 import fefu.repository.ChefPerository;
 import fefu.repository.DishRepository;
+import fefu.repository.UserRepository;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -16,10 +18,19 @@ public class KitchenService {
 
     private final ChefPerository chefRepository;
     private final DishRepository dishRepository;
+    private final UserRepository userRepository;
 
-    public KitchenService(ChefPerository chefRepository, DishRepository dishRepository) {
+    public KitchenService(ChefPerository chefRepository,
+                          DishRepository dishRepository,
+                          UserRepository userRepository) {
         this.chefRepository = chefRepository;
         this.dishRepository = dishRepository;
+        this.userRepository = userRepository;
+    }
+
+    private User currentUser() {
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userRepository.findByUsername(username).orElseThrow(() -> new IllegalStateException("Текущий пользователь не найден"));
     }
 
     public Chef createChef(String name, String type) {
@@ -27,20 +38,24 @@ public class KitchenService {
             throw new IllegalArgumentException("Тип Повара: medium или ulti");
         }
         Chef chef = new Chef(UUID.randomUUID().toString(), name, type);
+        chef.setOwner(currentUser());
         return chefRepository.save(chef);
     }
 
     public Dishes createDish(String name, String chefId) {
-        Chef chef = chefRepository.findById(chefId)
+        User user = currentUser();
+        Chef chef = chefRepository.findByIdAndOwner(chefId, user)
                 .orElseThrow(() -> new IllegalArgumentException("Повар не найден"));
 
         Dishes dish = new Dishes(UUID.randomUUID().toString(), name, chef);
+        dish.setOwner(user);
         return dishRepository.save(dish);
     }
 
     @Transactional
     public Dishes cook(String dishId) {
-        Dishes dish = dishRepository.findById(dishId)
+        User user = currentUser();
+        Dishes dish = dishRepository.findByIdAndOwner(dishId, user)
                 .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
 
         if (!"CREATED".equals(dish.getStatus())) {
@@ -61,7 +76,8 @@ public class KitchenService {
 
     @Transactional
     public Dishes finishCooking(String dishId) {
-        Dishes dish = dishRepository.findById(dishId)
+        User user = currentUser();
+        Dishes dish = dishRepository.findByIdAndOwner(dishId, user)
                 .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
 
         if (!"COOKING".equals(dish.getStatus())) {
@@ -74,12 +90,12 @@ public class KitchenService {
         chefRepository.save(chef);
         return dishRepository.save(dish);
     }
-
     @Transactional
     public Dishes transferDishToAnotherChef(String dishId, String newChefId) {
-        Dishes dish = dishRepository.findById(dishId)
+        User user = currentUser();
+        Dishes dish = dishRepository.findByIdAndOwner(dishId, user)
                 .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
-        Chef newChef = chefRepository.findById(newChefId)
+        Chef newChef = chefRepository.findByIdAndOwner(newChefId, user)
                 .orElseThrow(() -> new IllegalArgumentException("Новый повар не найден"));
 
         if (!"CREATED".equals(dish.getStatus())) {
@@ -96,7 +112,7 @@ public class KitchenService {
     }
 
     public List<Chef> getChefs(String typeFilter) {
-        List<Chef> result = chefRepository.findAll();
+        List<Chef> result = chefRepository.findAllByOwner(currentUser());
         if (typeFilter != null) {
             result.removeIf(c -> !typeFilter.equals(c.getType()));
         }
@@ -104,7 +120,7 @@ public class KitchenService {
     }
 
     public List<Dishes> getDishes(String statusFilter) {
-        List<Dishes> result = dishRepository.findAll();
+        List<Dishes> result = dishRepository.findAllByOwner(currentUser());
         if (statusFilter != null) {
             result.removeIf(d -> !statusFilter.equals(d.getStatus()));
         }
@@ -112,7 +128,8 @@ public class KitchenService {
     }
 
     public void updateDish(String id, String newName) {
-        Dishes dish = dishRepository.findById(id)
+        User user = currentUser();
+        Dishes dish = dishRepository.findByIdAndOwner(id, user)
                 .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
         if (newName != null) {
             dish.setName(newName);
@@ -121,7 +138,8 @@ public class KitchenService {
     }
 
     public void deleteDish(String id) {
-        Dishes dish = dishRepository.findById(id)
+        User user = currentUser();
+        Dishes dish = dishRepository.findByIdAndOwner(id, user)
                 .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
         if (!"CREATED".equals(dish.getStatus())) {
             throw new IllegalStateException("Можно удалять только блюда в статусе CREATED");
@@ -130,17 +148,18 @@ public class KitchenService {
     }
 
     public Dishes getDishById(String id) {
-        return dishRepository.findById(id)
+        return dishRepository.findByIdAndOwner(id, currentUser())
                 .orElseThrow(() -> new IllegalArgumentException("Блюдо не найдено"));
     }
 
     public Chef getChefById(String id) {
-        return chefRepository.findById(id)
+        return chefRepository.findByIdAndOwner(id, currentUser())
                 .orElseThrow(() -> new IllegalArgumentException("Повар не найден"));
     }
 
     public void deleteChef(String id) {
-        Chef chef = chefRepository.findById(id)
+        User user = currentUser();
+        Chef chef = chefRepository.findByIdAndOwner(id, user)
                 .orElseThrow(() -> new IllegalArgumentException("Повар не найден"));
 
         if (!chef.getActiveDishes().isEmpty()) {
