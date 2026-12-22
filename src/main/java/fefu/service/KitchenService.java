@@ -29,8 +29,16 @@ public class KitchenService {
     }
 
     private User currentUser() {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userRepository.findByUsername(username).orElseThrow(() -> new IllegalStateException("Текущий пользователь не найден"));
+        String username = SecurityContextHolder.getContext()
+                .getAuthentication().getName();
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Текущий пользователь не найден"));
+    }
+
+    private boolean isAdmin() {
+        return SecurityContextHolder.getContext().getAuthentication()
+                .getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
     }
 
     public Chef createChef(String name, String type) {
@@ -112,7 +120,9 @@ public class KitchenService {
     }
 
     public List<Chef> getChefs(String typeFilter) {
-        List<Chef> result = chefRepository.findAllByOwner(currentUser());
+        List<Chef> result = isAdmin()
+                ? chefRepository.findAll()
+                : chefRepository.findAllByOwner(currentUser());
         if (typeFilter != null) {
             result.removeIf(c -> !typeFilter.equals(c.getType()));
         }
@@ -120,7 +130,9 @@ public class KitchenService {
     }
 
     public List<Dishes> getDishes(String statusFilter) {
-        List<Dishes> result = dishRepository.findAllByOwner(currentUser());
+        List<Dishes> result = isAdmin()
+                ? dishRepository.findAll()
+                : dishRepository.findAllByOwner(currentUser());
         if (statusFilter != null) {
             result.removeIf(d -> !statusFilter.equals(d.getStatus()));
         }

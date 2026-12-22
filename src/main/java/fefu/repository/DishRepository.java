@@ -20,4 +20,6 @@ public interface DishRepository extends JpaRepository<Dishes, String> {
     List<Dishes> findAllByOwner(User owner);
 
     Optional<Dishes> findByIdAndOwner(String id, User owner);
+
+    boolean existsByOwner_Id(Long ownerId);
 }

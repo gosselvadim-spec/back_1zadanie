@@ -20,4 +20,6 @@ public interface ChefPerository extends JpaRepository<Chef, String> {
     List<Chef> findAllByOwner(User owner);
 
     Optional<Chef> findByIdAndOwner(String id, User owner);
+
+    boolean existsByOwner_Id(Long ownerId);
 }

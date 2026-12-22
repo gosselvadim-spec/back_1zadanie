@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DbClientQueryHistory">
+    <option name="consoles">
+      <list>
+        <ConsoleHistory>
+          <option name="consoleKey" value="$APPLICATION_CONFIG_DIR$/dbclient.consoles/5699018b-36a0-44f1-bc5c-4f23616a7584/mydb/console_1.sql" />
+          <option name="entries">
+            <list>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1797934095356" />
+                <option name="executionTimeMs" value="21" />
+                <option name="sql" value="UPDATE flyway_schema_history&#10;SET checksum = 1261377776&#10;WHERE version = '5'" />
+                <option name="id" value="3cc6c0dd-740d-4d03-8679-77c45d0c5f24" />
+              </HistoryEntryRecord>
+            </list>
+          </option>
+        </ConsoleHistory>
+        <ConsoleHistory>
+          <option name="consoleKey" value="$APPLICATION_CONFIG_DIR$/dbclient.consoles/5699018b-36a0-44f1-bc5c-4f23616a7584/mydb/console_2.sql" />
+          <option name="entries">
+            <list>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1797935047941" />
+                <option name="executionTimeMs" value="69" />
+                <option name="sql" value="SELECT id, username, role FROM users" />
+                <option name="id" value="0d8f788c-caf7-4e69-a45c-cea22e1b6894" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1797935033922" />
+                <option name="executionTimeMs" value="14" />
+                <option name="sql" value="UPDATE users SET role = 'ADMIN' WHERE username = 'admin'" />
+                <option name="id" value="042299cb-10dc-45f7-9b96-c6bd651436db" />
+              </HistoryEntryRecord>
+            </list>
+          </option>
+        </ConsoleHistory>
+      </list>
+    </option>
+  </component>
+</project>
