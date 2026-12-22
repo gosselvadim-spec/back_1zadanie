@@ -13,6 +13,9 @@ public class Chef {
     private String type;
     private int cookingCount = 0;
 
+    @Version
+    private Long version;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User owner;
@@ -41,4 +44,6 @@ public class Chef {
     public void setCookingCount(int cookingCount) { this.cookingCount = cookingCount; }
     public User getOwner() { return owner; }
     public void setOwner(User owner) { this.owner = owner; }
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
 }
