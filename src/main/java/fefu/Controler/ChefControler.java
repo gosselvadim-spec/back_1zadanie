@@ -1,13 +1,14 @@
 package fefu.Controler;
 
 import fefu.Models.Chef;
+import fefu.dto.ChefRequest;
 import fefu.service.KitchenService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/chefs")
@@ -20,8 +21,8 @@ public class ChefControler {
     }
 
     @PostMapping
-    public ResponseEntity<Chef> createChef(@RequestBody Map<String, String> body) {
-        Chef chef = kitchenService.createChef(body.get("name"), body.get("type"));
+    public ResponseEntity<Chef> createChef(@Valid @RequestBody ChefRequest body) {
+        Chef chef = kitchenService.createChef(body.getName(), body.getType());
         return ResponseEntity.status(HttpStatus.CREATED).body(chef);
     }
 

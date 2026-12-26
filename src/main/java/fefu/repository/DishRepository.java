@@ -19,6 +19,12 @@ public interface DishRepository extends JpaRepository<Dishes, String> {
     @EntityGraph(attributePaths = {"chef"})
     List<Dishes> findAllByOwner(User owner);
 
+    @EntityGraph(attributePaths = {"chef"})
+    List<Dishes> findAllByStatus(String status);
+
+    @EntityGraph(attributePaths = {"chef"})
+    List<Dishes> findAllByOwnerAndStatus(User owner, String status);
+
     Optional<Dishes> findByIdAndOwner(String id, User owner);
 
     boolean existsByOwner_Id(Long ownerId);

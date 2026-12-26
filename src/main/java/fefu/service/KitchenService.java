@@ -50,6 +50,7 @@ public class KitchenService {
         return chefRepository.save(chef);
     }
 
+    @Transactional
     public Dishes createDish(String name, String chefId) {
         User user = currentUser();
         Chef chef = chefRepository.findByIdAndOwner(chefId, user)
@@ -98,6 +99,7 @@ public class KitchenService {
         chefRepository.save(chef);
         return dishRepository.save(dish);
     }
+
     @Transactional
     public Dishes transferDishToAnotherChef(String dishId, String newChefId) {
         User user = currentUser();
@@ -120,25 +122,30 @@ public class KitchenService {
     }
 
     public List<Chef> getChefs(String typeFilter) {
-        List<Chef> result = isAdmin()
-                ? chefRepository.findAll()
-                : chefRepository.findAllByOwner(currentUser());
-        if (typeFilter != null) {
-            result.removeIf(c -> !typeFilter.equals(c.getType()));
+        boolean admin = isAdmin();
+        if (typeFilter == null || typeFilter.isBlank()) {
+            return admin
+                    ? chefRepository.findAll()
+                    : chefRepository.findAllByOwner(currentUser());
         }
-        return result;
+        return admin
+                ? chefRepository.findAllByType(typeFilter)
+                : chefRepository.findAllByOwnerAndType(currentUser(), typeFilter);
     }
 
     public List<Dishes> getDishes(String statusFilter) {
-        List<Dishes> result = isAdmin()
-                ? dishRepository.findAll()
-                : dishRepository.findAllByOwner(currentUser());
-        if (statusFilter != null) {
-            result.removeIf(d -> !statusFilter.equals(d.getStatus()));
+        boolean admin = isAdmin();
+        if (statusFilter == null || statusFilter.isBlank()) {
+            return admin
+                    ? dishRepository.findAll()
+                    : dishRepository.findAllByOwner(currentUser());
         }
-        return result;
+        return admin
+                ? dishRepository.findAllByStatus(statusFilter)
+                : dishRepository.findAllByOwnerAndStatus(currentUser(), statusFilter);
     }
 
+    @Transactional
     public void updateDish(String id, String newName) {
         User user = currentUser();
         Dishes dish = dishRepository.findByIdAndOwner(id, user)
@@ -149,6 +156,7 @@ public class KitchenService {
         }
     }
 
+    @Transactional
     public void deleteDish(String id) {
         User user = currentUser();
         Dishes dish = dishRepository.findByIdAndOwner(id, user)
@@ -156,7 +164,7 @@ public class KitchenService {
         if (!"CREATED".equals(dish.getStatus())) {
             throw new IllegalStateException("Можно удалять только блюда в статусе CREATED");
         }
-        dishRepository.deleteById(id);
+        dishRepository.delete(dish);
     }
 
     public Dishes getDishById(String id) {
@@ -169,6 +177,7 @@ public class KitchenService {
                 .orElseThrow(() -> new IllegalArgumentException("Повар не найден"));
     }
 
+    @Transactional
     public void deleteChef(String id) {
         User user = currentUser();
         Chef chef = chefRepository.findByIdAndOwner(id, user)
@@ -178,6 +187,6 @@ public class KitchenService {
             throw new IllegalStateException("Нельзя удалить повара, у него есть блюда");
         }
 
-        chefRepository.deleteById(id);
+        chefRepository.delete(chef);
     }
 }

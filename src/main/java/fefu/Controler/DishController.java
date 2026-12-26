@@ -1,7 +1,10 @@
 package fefu.Controler;
 
 import fefu.Models.Dishes;
+import fefu.dto.DishRequest;
+import fefu.dto.DishUpdateRequest;
 import fefu.service.KitchenService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -20,8 +23,8 @@ public class DishController {
     }
 
     @PostMapping
-    public ResponseEntity<Dishes> createDish(@RequestBody Map<String, String> body) {
-        Dishes dish = kitchenService.createDish(body.get("name"), body.get("chefId"));
+    public ResponseEntity<Dishes> createDish(@Valid @RequestBody DishRequest body) {
+        Dishes dish = kitchenService.createDish(body.getName(), body.getChefId());
         return ResponseEntity.status(HttpStatus.CREATED).body(dish);
     }
 
@@ -41,8 +44,9 @@ public class DishController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Map<String, String>> updateDish(@PathVariable String id, @RequestBody Map<String, String> body) {
-        kitchenService.updateDish(id, body.get("name"));
+    public ResponseEntity<Map<String, String>> updateDish(@PathVariable String id,
+                                                          @Valid @RequestBody DishUpdateRequest body) {
+        kitchenService.updateDish(id, body.getName());
         return ResponseEntity.ok(Map.of("message", "Блюдо обновлено"));
     }
 

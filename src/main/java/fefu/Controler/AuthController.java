@@ -2,7 +2,10 @@ package fefu.Controler;
 
 import fefu.Models.Role;
 import fefu.Models.User;
+import fefu.dto.RegisterRequest;
 import fefu.repository.UserRepository;
+import jakarta.validation.Valid;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,23 +26,24 @@ public class AuthController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody Map<String, String> body) {
-        String username = body.get("username");
-        String password = body.get("password");
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest body) {
+        String username = body.getUsername();
+        String password = body.getPassword();
 
-        if (username == null || username.isBlank() || password == null || password.isBlank()) {
-            return ResponseEntity.badRequest().body(Map.of("error", "username and password required"));
-        }
         if (userRepository.existsByUsername(username)) {
             return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("error", "username alrady exists"));
+                    .body(Map.of("error", "username already exists"));
         }
 
-        User user = new User(username, passwordEncoder.encode(password), Role.USER);
-        userRepository.save(user);
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(Map.of("id", user.getId(), "username", user.getUsername()));
+        try {
+            User user = new User(username, passwordEncoder.encode(password), Role.USER);
+            userRepository.save(user);
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(Map.of("id", user.getId(), "username", user.getUsername()));
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("error", "username already exists"));
+        }
     }
 
     @GetMapping("/login")

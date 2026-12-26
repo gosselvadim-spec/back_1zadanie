@@ -19,6 +19,12 @@ public interface ChefPerository extends JpaRepository<Chef, String> {
     @EntityGraph(attributePaths = {"activeDishes"})
     List<Chef> findAllByOwner(User owner);
 
+    @EntityGraph(attributePaths = {"activeDishes"})
+    List<Chef> findAllByType(String type);
+
+    @EntityGraph(attributePaths = {"activeDishes"})
+    List<Chef> findAllByOwnerAndType(User owner, String type);
+
     Optional<Chef> findByIdAndOwner(String id, User owner);
 
     boolean existsByOwner_Id(Long ownerId);

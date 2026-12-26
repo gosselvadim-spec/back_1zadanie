@@ -15,6 +15,9 @@ public class Dishes {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
+    @Version
+    private Long version;
+
     @ManyToOne
     @JoinColumn(name = "chef_id")
     @JsonIgnore
@@ -47,4 +50,6 @@ public class Dishes {
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public User getOwner() { return owner; }
     public void setOwner(User owner) { this.owner = owner; }
+    public Long getVersion() { return version; }
+    public void setVersion(Long version) { this.version = version; }
 }

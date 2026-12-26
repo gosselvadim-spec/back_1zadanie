@@ -41,6 +41,86 @@
             </list>
           </option>
         </ConsoleHistory>
+        <ConsoleHistory>
+          <option name="consoleKey" value="$APPLICATION_CONFIG_DIR$/dbclient.consoles/5699018b-36a0-44f1-bc5c-4f23616a7584/mydb/console_3.sql" />
+          <option name="entries">
+            <list>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798248127265" />
+                <option name="executionTimeMs" value="2" />
+                <option name="sql" value="DELETE FROM users&#10;WHERE username = 'alice'" />
+                <option name="id" value="f07ab261-2f3d-4f38-ae82-691cea50748f" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798248127261" />
+                <option name="executionTimeMs" value="2" />
+                <option name="sql" value="DELETE FROM chefs&#10;WHERE user_id = (SELECT id FROM users WHERE username = 'alice')" />
+                <option name="id" value="7e22b4ab-1b8e-4b8e-8051-79cdc6cff0d0" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798248127260" />
+                <option name="executionTimeMs" value="2" />
+                <option name="sql" value="DELETE FROM dishes&#10;WHERE user_id = (SELECT id FROM users WHERE username = 'alice')" />
+                <option name="id" value="2fa66b4a-5653-4d81-b39e-3cb9a64bc491" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798248022131" />
+                <option name="executionTimeMs" value="2" />
+                <option name="sql" value="DELETE FROM users WHERE username = 'alice'" />
+                <option name="status" value="ERROR" />
+                <option name="id" value="ea11df84-dbc6-4c0f-ae47-e826ed5f2345" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798247157420" />
+                <option name="executionTimeMs" value="3" />
+                <option name="sql" value="UPDATE users SET role = 'ADMIN' WHERE username = 'admin'" />
+                <option name="id" value="850c7c7f-764f-4da2-898e-6131a51a1f0e" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798247115574" />
+                <option name="executionTimeMs" value="6" />
+                <option name="sql" value="DELETE FROM users WHERE username = 'admin'" />
+                <option name="id" value="c2600eed-3619-4cdb-8884-afc48d39c3c9" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798246995729" />
+                <option name="executionTimeMs" value="14" />
+                <option name="sql" value="SELECT username, role FROM users WHERE username = 'admin'" />
+                <option name="id" value="6e33408d-f807-4d2f-987f-30e1aa9ba668" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798246584816" />
+                <option name="executionTimeMs" value="2" />
+                <option name="sql" value="UPDATE flyway_schema_history&#10;SET checksum = 841607334&#10;WHERE version = '5'" />
+                <option name="id" value="af9081e3-6d1b-4830-be90-14c13036d3e1" />
+              </HistoryEntryRecord>
+              <HistoryEntryRecord>
+                <option name="connectionName" value="New Connection" />
+                <option name="databaseName" value="postgres" />
+                <option name="epochMillis" value="1798246576066" />
+                <option name="executionTimeMs" value="7" />
+                <option name="sql" value="UPDATE flyway_schema_history&#10;SET checksum = -1490962739&#10;WHERE version = '4'" />
+                <option name="id" value="24625e2d-2753-4358-91f0-9220ec592102" />
+              </HistoryEntryRecord>
+            </list>
+          </option>
+        </ConsoleHistory>
       </list>
     </option>
   </component>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DbClientSqlFileBindings">
+    <bindings>
+      <Binding>
+        <option name="connectionId" value="5699018b-36a0-44f1-bc5c-4f23616a7584" />
+        <option name="database" value="mydb" />
+        <option name="url" value="file://$PROJECT_DIR$/src/main/resources/db/migration/V5__add_owner.sql" />
+      </Binding>
+    </bindings>
+  </component>
+</project>
