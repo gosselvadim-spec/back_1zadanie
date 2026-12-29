@@ -5,102 +5,71 @@ ALICE="alice:secret"
 BOB="bob:secret"
 ADMIN="admin:admin123"
 
-echo "=== 0. Регистрация пользователей ==="
-curl -s -X POST $BASE_URL/auth/register -H "Content-Type: application/json" \
-  -d '{"username":"alice","password":"secret"}'
-echo
-curl -s -X POST $BASE_URL/auth/register -H "Content-Type: application/json" \
-  -d '{"username":"bob","password":"secret"}'
-echo
-curl -s -X POST $BASE_URL/auth/register -H "Content-Type: application/json" \
-  -d '{"username":"admin","password":"admin123"}'
-echo -e "\n"
+# регистрация
+curl -s -X POST "$BASE_URL/auth/register" -H "Content-Type: application/json" -d '{"username":"alice","password":"secret"}'; echo
+curl -s -X POST "$BASE_URL/auth/register" -H "Content-Type: application/json" -d '{"username":"bob","password":"secret"}'; echo
 
-echo "=== 0.1 Ошибка: повторная регистрация alice (ожидаем 409) ==="
-curl -s -X POST $BASE_URL/auth/register -H "Content-Type: application/json" \
-  -d '{"username":"alice","password":"secret"}'
-echo -e "\n"
+# повторная регистрация (409)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -X POST "$BASE_URL/auth/register" -H "Content-Type: application/json" -d '{"username":"alice","password":"secret"}'; cat /tmp/r.out; echo
 
-echo "=== 0.2 Ошибка: пустой логин/пароль (ожидаем 400) ==="
-curl -s -X POST $BASE_URL/auth/register -H "Content-Type: application/json" \
-  -d '{"username":"","password":""}'
-echo -e "\n"
+# пустой логин/пароль (400)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -X POST "$BASE_URL/auth/register" -H "Content-Type: application/json" -d '{"username":"","password":""}'; cat /tmp/r.out; echo
 
-echo "=== 1. alice: создание повара (medium) ==="
-CHEF_JSON=$(curl -s -u $ALICE -X POST $BASE_URL/chefs -H "Content-Type: application/json" \
-  -d '{"name":"Иван", "type":"medium"}')
-echo $CHEF_JSON
-CHEF_ID=$(echo $CHEF_JSON | grep -o '"id":"[^"]*' | cut -d'"' -f4)
-echo -e "Создан повар с ID: $CHEF_ID\n"
+# вход без логина (401)
+curl -s -i "$BASE_URL/auth/login" | head -n 1
 
-echo "=== 2. Ошибка: создание повара с неправильным типом (ожидаем 400) ==="
-curl -s -u $ALICE -X POST $BASE_URL/chefs -H "Content-Type: application/json" \
-  -d '{"name":"Вася", "type":"boss"}'
-echo -e "\n"
+# вход с логином (200)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$ALICE" "$BASE_URL/auth/login"; cat /tmp/r.out; echo
 
-echo "=== 3. alice: создание блюда для Ивана ==="
-DISH_JSON=$(curl -s -u $ALICE -X POST $BASE_URL/dishes -H "Content-Type: application/json" \
-  -d "{\"name\":\"Борщ\", \"chefId\":\"$CHEF_ID\"}")
-echo $DISH_JSON
-DISH_ID=$(echo $DISH_JSON | grep -o '"id":"[^"]*' | cut -d'"' -f4)
-echo -e "Создано блюдо с ID: $DISH_ID\n"
+# создание повара
+CHEF_JSON=$(curl -s -u "$ALICE" -X POST "$BASE_URL/chefs" -H "Content-Type: application/json" -d '{"name":"Иван","type":"medium"}')
+echo "$CHEF_JSON"
+CHEF_ID=$(echo "$CHEF_JSON" | grep -o '"id":"[^"]*' | cut -d'"' -f4)
 
-echo "=== 4. alice: приготовление Борща ==="
-curl -s -u $ALICE -X POST $BASE_URL/dishes/$DISH_ID/cook
-echo -e "\n"
+# без name (400)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$ALICE" -X POST "$BASE_URL/chefs" -H "Content-Type: application/json" -d '{"type":"medium"}'; cat /tmp/r.out; echo
 
-echo "=== 5. Ошибка: приготовить Борщ ещё раз (ожидаем 409) ==="
-curl -s -u $ALICE -X POST $BASE_URL/dishes/$DISH_ID/cook
-echo -e "\n"
+# неверный type (400)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$ALICE" -X POST "$BASE_URL/chefs" -H "Content-Type: application/json" -d '{"name":"Вася","type":"boss"}'; cat /tmp/r.out; echo
 
-echo "=== 6. alice: изменение названия блюда (PUT) ==="
-curl -s -u $ALICE -X PUT $BASE_URL/dishes/$DISH_ID -H "Content-Type: application/json" \
-  -d '{"name":"Суп Борщ"}'
-echo -e "\n"
+# создание блюда
+DISH_JSON=$(curl -s -u "$ALICE" -X POST "$BASE_URL/dishes" -H "Content-Type: application/json" -d "{\"name\":\"Борщ\",\"chefId\":\"$CHEF_ID\"}")
+echo "$DISH_JSON"
+DISH_ID=$(echo "$DISH_JSON" | grep -o '"id":"[^"]*' | cut -d'"' -f4)
 
-echo "=== 7. alice: создание и удаление блюда ==="
-DEL_JSON=$(curl -s -u $ALICE -X POST $BASE_URL/dishes -H "Content-Type: application/json" \
-  -d "{\"name\":\"Удаляемое\", \"chefId\":\"$CHEF_ID\"}")
-DEL_ID=$(echo $DEL_JSON | grep -o '"id":"[^"]*' | cut -d'"' -f4)
-curl -s -u $ALICE -X DELETE $BASE_URL/dishes/$DEL_ID
-echo -e "\n"
+# cook
+curl -s -u "$ALICE" -X POST "$BASE_URL/dishes/$DISH_ID/cook"; echo
 
-echo "=== 8. Ошибка: удаление несуществующего блюда (ожидаем 400) ==="
-curl -s -u $ALICE -X DELETE $BASE_URL/dishes/unknown_id
-echo -e "\n"
+# повторный cook (409)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$ALICE" -X POST "$BASE_URL/dishes/$DISH_ID/cook"; cat /tmp/r.out; echo
 
-echo "=== 9. alice: получение повара по ID ==="
-curl -s -u $ALICE -X GET $BASE_URL/chefs/$CHEF_ID
-echo -e "\n"
+# переименование
+curl -s -u "$ALICE" -X PUT "$BASE_URL/dishes/$DISH_ID" -H "Content-Type: application/json" -d '{"name":"Суп Борщ"}'; echo
 
-echo "=== 10. Изоляция: bob не видит поваров alice (ожидаем []) ==="
-curl -s -u $BOB -X GET $BASE_URL/chefs
-echo -e "\n"
+# bob не видит чужих поваров
+curl -s -u "$BOB" "$BASE_URL/chefs"; echo
 
-echo "=== 11. Ошибка: bob пытается удалить повара alice (ожидаем 400) ==="
-curl -s -u $BOB -X DELETE $BASE_URL/chefs/$CHEF_ID
-echo -e "\n"
+# bob не может удалить чужого повара (400)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$BOB" -X DELETE "$BASE_URL/chefs/$CHEF_ID"; cat /tmp/r.out; echo
 
-echo "=== 12. alice всё ещё видит своего повара ==="
-curl -s -u $ALICE -X GET $BASE_URL/chefs
-echo -e "\n"
+# alice всё ещё видит своего повара
+curl -s -u "$ALICE" "$BASE_URL/chefs"; echo
 
-echo "=== 13. Доступ без логина (ожидаем 401) ==="
-curl -s -i $BASE_URL/chefs | head -n 1
-echo -e "\n"
+# без логина (401)
+curl -s -i "$BASE_URL/chefs" | head -n 1
 
-echo "=== 14. bob на /admin/users (ожидаем 403) ==="
-curl -s -i -u $BOB $BASE_URL/admin/users | head -n 1
-echo -e "\n"
+# bob на админку (403)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$BOB" "$BASE_URL/admin/users"; cat /tmp/r.out; echo
 
-echo "=== 15. admin на /admin/users (ожидаем 200, без password) ==="
-curl -s -i -u $ADMIN $BASE_URL/admin/users | head -n 20
-echo -e "\n"
+# админ видит пользователей (200, без password)
+curl -s -u "$ADMIN" "$BASE_URL/admin/users"; echo
 
-echo "=== 16. Ошибка: bob пытается удалить пользователя через админку (ожидаем 403) ==="
-curl -s -i -u $BOB -X DELETE $BASE_URL/admin/users/1 | head -n 1
-echo -e "\n"
+# bob пытается удалить пользователя через админку (403)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$BOB" -X DELETE "$BASE_URL/admin/users/1"; cat /tmp/r.out; echo
 
-echo "=== 17. alice: удаление повара ==="
-curl -s -u $ALICE -X DELETE $BASE_URL/chefs/$CHEF_ID
-echo -e "\n"
+# админ пытается удалить себя (409)
+ADMIN_ID=$(curl -s -u "$ADMIN" "$BASE_URL/admin/users" | grep -o '"username":"admin","role":"ADMIN","id":[0-9]*' | grep -o '"id":[0-9]*' | cut -d':' -f2)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$ADMIN" -X DELETE "$BASE_URL/admin/users/$ADMIN_ID"; cat /tmp/r.out; echo
+
+# повара нельзя удалить, пока у него есть блюдо (409)
+curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$ALICE" -X DELETE "$BASE_URL/chefs/$CHEF_ID"; cat /tmp/r.out; echo

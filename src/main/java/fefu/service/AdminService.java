@@ -37,7 +37,10 @@ public class AdminService {
         User current = userRepository.findByUsername(currentUsername)
                 .orElseThrow(() -> new IllegalStateException("Текущий пользователь не найден"));
 
-        if (current.getId().equals(id)) {
+        User target = userRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new IllegalArgumentException("Пользователь не найден"));
+
+        if (current.getId().equals(target.getId())) {
             throw new IllegalStateException("Нельзя удалить собственную учётную запись");
         }
 
@@ -47,14 +50,12 @@ public class AdminService {
             throw new IllegalStateException("У пользователя есть ресурсы, удаление невозможно");
         }
 
-        if (!userRepository.existsById(id)) {
-            throw new IllegalArgumentException("Пользователь не найден");
-        }
-
         try {
-            userRepository.deleteById(id);
+            userRepository.delete(target);
+            userRepository.flush();
         } catch (DataIntegrityViolationException e) {
-            throw new IllegalStateException("У пользователя появились ресурсы, удаление невозможно");
+            throw new IllegalStateException(
+                    "У пользователя появились ресурсы, удаление невозможно", e);
         }
     }
 }

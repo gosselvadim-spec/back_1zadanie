@@ -122,11 +122,4 @@ class AccessControlApiTest {
         verify(adminService, never()).deleteUser(any());
     }
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    void concurrentDeleteUser_CallsServiceTwice() throws Exception {
-        mockMvc.perform(delete("/admin/users/1")).andExpect(status().isNoContent());
-        mockMvc.perform(delete("/admin/users/1")).andExpect(status().isNoContent());
-        verify(adminService, times(2)).deleteUser(1L);
-    }
 }

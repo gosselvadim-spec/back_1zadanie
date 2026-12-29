@@ -132,6 +132,53 @@ class ServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> kitchenService.cook("123"));
     }
+
+    @Test
+    void finishCooking_Success_MarksDishServedAndFreesChefCapcity() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+
+        Chef chef = new Chef("1", "Иван", "medium");
+        chef.setOwner(alice);
+        chef.setCookingCount(2);
+
+        Dishes dish = new Dishes("123", "Борщ", chef);
+        dish.setOwner(alice);
+        dish.setStatus("COOKING");
+
+        when(dishRepository.findByIdAndOwner("123", alice)).thenReturn(Optional.of(dish));
+        when(chefRepository.save(any(Chef.class))).thenAnswer(i -> i.getArgument(0));
+        when(dishRepository.save(any(Dishes.class))).thenAnswer(i -> i.getArgument(0));
+
+        Dishes result = kitchenService.finishCooking("123");
+
+        assertEquals("SERVED", result.getStatus());
+        assertEquals(1, chef.getCookingCount());
+        verify(chefRepository).save(chef);
+        verify(dishRepository).save(dish);
+    }
+
+    @Test
+    void finishCooking_DishNotCooking_LeavesStateUnchanged() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+
+        Chef chef = new Chef("1", "Иван", "medium");
+        chef.setOwner(alice);
+        chef.setCookingCount(1);
+
+        Dishes dish = new Dishes("123", "Борщ", chef);
+        dish.setOwner(alice);
+        dish.setStatus("CREATED");
+
+        when(dishRepository.findByIdAndOwner("123", alice)).thenReturn(Optional.of(dish));
+
+        assertThrows(IllegalStateException.class, () -> kitchenService.finishCooking("123"));
+
+        assertEquals("CREATED", dish.getStatus());
+        assertEquals(1, chef.getCookingCount());
+        verify(chefRepository, never()).save(any(Chef.class));
+        verify(dishRepository, never()).save(any(Dishes.class));
+    }
+
     @Test
     void transferDish_Success() {
         when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
