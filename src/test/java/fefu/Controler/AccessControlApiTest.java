@@ -7,6 +7,7 @@ import fefu.repository.ChefPerository;
 import fefu.repository.DishRepository;
 import fefu.repository.UserRepository;
 import fefu.service.AdminService;
+import fefu.service.KitchenService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -23,7 +24,7 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest({AdminController.class, AuthController.class})
+@WebMvcTest({AdminController.class, AuthController.class, ChefControler.class})
 @Import(SecurityConfig.class)
 class AccessControlApiTest {
 
@@ -41,6 +42,9 @@ class AccessControlApiTest {
 
     @MockitoBean
     private AdminService adminService;
+
+    @MockitoBean
+    private KitchenService kitchenService;
 
     @Test
     void register_Valid_Returns201() throws Exception {
@@ -64,6 +68,17 @@ class AccessControlApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"\",\"password\":\"\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void createChef_BlankNameReturns400WithoutCallingService() throws Exception {
+        mockMvc.perform(post("/chefs")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\" \",\"type\":\"medium\"}"))
+                .andExpect(status().isBadRequest());
+
+        verify(kitchenService, never()).createChef(any(), any());
     }
 
     @Test

@@ -22,6 +22,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -131,6 +132,26 @@ class ServiceTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> kitchenService.cook("123"));
+    }
+
+    @Test
+    void cook_Success_MarksDishCookingAndIncrementsChefCount() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+
+        Chef chef = new Chef("1", "Иван", "medium");
+        chef.setOwner(alice);
+        Dishes dish = new Dishes("123", "Борщ", chef);
+        dish.setOwner(alice);
+        when(dishRepository.findByIdAndOwner("123", alice)).thenReturn(Optional.of(dish));
+        when(chefRepository.save(any(Chef.class))).thenAnswer(i -> i.getArgument(0));
+        when(dishRepository.save(any(Dishes.class))).thenAnswer(i -> i.getArgument(0));
+
+        Dishes result = kitchenService.cook("123");
+
+        assertEquals("COOKING", result.getStatus());
+        assertEquals(1, chef.getCookingCount());
+        verify(chefRepository).save(chef);
+        verify(dishRepository).save(dish);
     }
 
     @Test
@@ -244,5 +265,101 @@ class ServiceTest {
 
         assertEquals(2, result.size());
         verify(chefRepository).findAll();
+    }
+
+    @Test
+    void getDishes_UserFilterQueriesOnlyOwnedDishesWithRequestedStatus() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+        when(dishRepository.findAllByOwnerAndStatus(alice, "CREATED"))
+                .thenReturn(List.of(new Dishes("d1", "Борщ", new Chef("c1", "Иван", "medium"))));
+
+        List<Dishes> result = kitchenService.getDishes("CREATED");
+
+        assertEquals(1, result.size());
+        verify(dishRepository).findAllByOwnerAndStatus(alice, "CREATED");
+        verify(dishRepository, never()).findAllByStatus(anyString());
+    }
+
+    @Test
+    void updateDish_OwnedDishChangesName() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+        Chef chef = new Chef("1", "Иван", "medium");
+        chef.setOwner(alice);
+        Dishes dish = new Dishes("123", "Борщ", chef);
+        dish.setOwner(alice);
+        when(dishRepository.findByIdAndOwner("123", alice)).thenReturn(Optional.of(dish));
+        when(dishRepository.save(any(Dishes.class))).thenAnswer(i -> i.getArgument(0));
+
+        kitchenService.updateDish("123", "Суп Борщ");
+
+        assertEquals("Суп Борщ", dish.getName());
+        verify(dishRepository).save(dish);
+    }
+
+    @Test
+    void updateDish_ForeignDishNotFoundAndDoesNotSave() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+        when(dishRepository.findByIdAndOwner("123", alice)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> kitchenService.updateDish("123", "Changed"));
+
+        verify(dishRepository, never()).save(any(Dishes.class));
+    }
+
+    @Test
+    void deleteDish_NotCreatedLeavesStateUnchanged() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+        Chef chef = new Chef("1", "Иван", "medium");
+        chef.setOwner(alice);
+        Dishes dish = new Dishes("123", "Борщ", chef);
+        dish.setOwner(alice);
+        dish.setStatus("COOKING");
+        when(dishRepository.findByIdAndOwner("123", alice)).thenReturn(Optional.of(dish));
+
+        assertThrows(IllegalStateException.class, () -> kitchenService.deleteDish("123"));
+
+        assertEquals("COOKING", dish.getStatus());
+        verify(dishRepository, never()).delete(any(Dishes.class));
+    }
+
+    @Test
+    void deleteDish_CreatedOwnedDishDeletes() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+        Chef chef = new Chef("1", "Иван", "medium");
+        chef.setOwner(alice);
+        Dishes dish = new Dishes("123", "Борщ", chef);
+        dish.setOwner(alice);
+        when(dishRepository.findByIdAndOwner("123", alice)).thenReturn(Optional.of(dish));
+
+        kitchenService.deleteDish("123");
+
+        verify(dishRepository).delete(dish);
+    }
+
+    @Test
+    void deleteChef_WithDishesLeavesChefUnchanged() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+        Chef chef = new Chef("1", "Иван", "medium");
+        chef.setOwner(alice);
+        chef.setActiveDishes(List.of(new Dishes("123", "Борщ", chef)));
+        when(chefRepository.findByIdAndOwner("1", alice)).thenReturn(Optional.of(chef));
+
+        assertThrows(IllegalStateException.class, () -> kitchenService.deleteChef("1"));
+
+        assertEquals(1, chef.getActiveDishes().size());
+        verify(chefRepository, never()).delete(any(Chef.class));
+    }
+
+    @Test
+    void deleteChef_OwnedChefWithoutDishesDeletes() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(alice));
+        Chef chef = new Chef("1", "Иван", "medium");
+        chef.setOwner(alice);
+        when(chefRepository.findByIdAndOwner("1", alice)).thenReturn(Optional.of(chef));
+
+        kitchenService.deleteChef("1");
+
+        verify(chefRepository).delete(chef);
     }
 }

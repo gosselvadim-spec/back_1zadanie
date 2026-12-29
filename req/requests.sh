@@ -68,7 +68,7 @@ curl -s -u "$ADMIN" "$BASE_URL/admin/users"; echo
 curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$BOB" -X DELETE "$BASE_URL/admin/users/1"; cat /tmp/r.out; echo
 
 # админ пытается удалить себя (409)
-ADMIN_ID=$(curl -s -u "$ADMIN" "$BASE_URL/admin/users" | grep -o '"username":"admin","role":"ADMIN","id":[0-9]*' | grep -o '"id":[0-9]*' | cut -d':' -f2)
+ADMIN_ID=$(curl -s -u "$ADMIN" "$BASE_URL/admin/users" | grep -oE '\{[^}]*"username":"admin"[^}]*\}' | grep -o '"id":[0-9]*' | head -n1 | cut -d':' -f2)
 curl -s -o /tmp/r.out -w "%{http_code}\n" -u "$ADMIN" -X DELETE "$BASE_URL/admin/users/$ADMIN_ID"; cat /tmp/r.out; echo
 
 # повара нельзя удалить, пока у него есть блюдо (409)

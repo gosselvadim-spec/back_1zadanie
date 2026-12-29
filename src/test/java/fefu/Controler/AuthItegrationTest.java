@@ -2,6 +2,7 @@ package fefu.Controler;
 
 import fefu.Models.Chef;
 import fefu.Models.Dishes;
+import fefu.Models.Role;
 import fefu.Models.User;
 import fefu.repository.ChefPerository;
 import fefu.repository.DishRepository;
@@ -32,7 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "app.admin.password=admin123")
 @AutoConfigureTestRestTemplate
 class AuthIntegrationTest {
 
@@ -82,6 +85,20 @@ class AuthIntegrationTest {
         return username;
     }
 
+    private String jsonField(String json, String field) throws Exception {
+        String marker = "\"" + field + "\":\"";
+        int valueStart = json.indexOf(marker);
+        if (valueStart < 0) {
+            throw new IllegalArgumentException("JSON field not found: " + field);
+        }
+        valueStart += marker.length();
+        int valueEnd = json.indexOf('"', valueStart);
+        if (valueEnd < 0) {
+            throw new IllegalArgumentException("JSON field has no closing quote: " + field);
+        }
+        return json.substring(valueStart, valueEnd);
+    }
+
     @Test
     void registerAndLogin_DuplicateWithDifferentPasswordReturnsConflict() {
         String username = uniqueUsername();
@@ -96,6 +113,46 @@ class AuthIntegrationTest {
         assertEquals(HttpStatus.UNAUTHORIZED, restTemplate.exchange(
                 "/auth/login", HttpMethod.GET,
                 new HttpEntity<>(basicAuth(username, "different-password")), String.class).getStatusCode());
+    }
+
+    @Test
+    void concurrentRegistrationOfSameUsernameCreatesExactlyOneAccount() throws Exception {
+        String username = uniqueUsername();
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            Callable<ResponseEntity<String>> registration = () -> {
+                ready.countDown();
+                if (!start.await(5, TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Concurrent registrations did not start");
+                }
+                return register(username, "secret");
+            };
+
+            Future<ResponseEntity<String>> first = executor.submit(registration);
+            Future<ResponseEntity<String>> second = executor.submit(registration);
+            assertTrue(ready.await(5, TimeUnit.SECONDS), "Both requests must be ready before starting");
+            start.countDown();
+
+            ResponseEntity<String> firstResponse = first.get(10, TimeUnit.SECONDS);
+            ResponseEntity<String> secondResponse = second.get(10, TimeUnit.SECONDS);
+            long created = Stream.of(firstResponse, secondResponse)
+                    .filter(response -> response.getStatusCode() == HttpStatus.CREATED).count();
+            long conflicts = Stream.of(firstResponse, secondResponse)
+                    .filter(response -> response.getStatusCode() == HttpStatus.CONFLICT).count();
+
+            assertEquals(1, created);
+            assertEquals(1, conflicts);
+            User savedUser = userRepository.findByUsername(username).orElseThrow();
+            assertEquals(Role.USER, savedUser.getRole());
+            assertEquals(1, userRepository.findAll().stream()
+                    .filter(user -> username.equals(user.getUsername())).count());
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+            userRepository.findByUsername(username).ifPresent(userRepository::delete);
+        }
     }
 
     @Test
@@ -119,6 +176,67 @@ class AuthIntegrationTest {
         assertEquals(HttpStatus.CONFLICT, register(ADMIN_USERNAME, "another-password").getStatusCode());
         assertEquals(HttpStatus.OK, restTemplate.exchange(
                 "/auth/login", HttpMethod.GET, adminRequest, String.class).getStatusCode());
+    }
+
+    @Test
+    void userCannotReadOrChangeAnotherUsersResourcesAndDataStaysUnchanged() throws Exception {
+        String aliceUsername = registerNewUser();
+        String bobUsername = registerNewUser();
+        Long aliceId = userRepository.findByUsername(aliceUsername).orElseThrow().getId();
+        Long bobId = userRepository.findByUsername(bobUsername).orElseThrow().getId();
+        String chefId = null;
+        String dishId = null;
+
+        try {
+            ResponseEntity<String> chefResponse = restTemplate.exchange(
+                    "/chefs", HttpMethod.POST,
+                    new HttpEntity<>("{\"name\":\"Alice chef\",\"type\":\"medium\"}",
+                            basicAuth(aliceUsername, "secret")), String.class);
+            assertEquals(HttpStatus.CREATED, chefResponse.getStatusCode());
+            chefId = jsonField(chefResponse.getBody(), "id");
+
+            ResponseEntity<String> dishResponse = restTemplate.exchange(
+                    "/dishes", HttpMethod.POST,
+                    new HttpEntity<>("{\"name\":\"Protected dish\",\"chefId\":\"" + chefId + "\"}",
+                            basicAuth(aliceUsername, "secret")), String.class);
+            assertEquals(HttpStatus.CREATED, dishResponse.getStatusCode());
+            dishId = jsonField(dishResponse.getBody(), "id");
+
+            HttpEntity<Void> bobRequest = new HttpEntity<>(basicAuth(bobUsername, "secret"));
+            assertEquals(HttpStatus.BAD_REQUEST, restTemplate.exchange(
+                    "/chefs/" + chefId, HttpMethod.GET, bobRequest, String.class).getStatusCode());
+            assertEquals(HttpStatus.BAD_REQUEST, restTemplate.exchange(
+                    "/dishes/" + dishId, HttpMethod.GET, bobRequest, String.class).getStatusCode());
+            assertEquals(HttpStatus.BAD_REQUEST, restTemplate.exchange(
+                    "/dishes/" + dishId, HttpMethod.PUT,
+                    new HttpEntity<>("{\"name\":\"Changed by Bob\"}", basicAuth(bobUsername, "secret")),
+                    String.class).getStatusCode());
+            assertEquals(HttpStatus.BAD_REQUEST, restTemplate.exchange(
+                    "/dishes/" + dishId, HttpMethod.DELETE, bobRequest, String.class).getStatusCode());
+            assertEquals(HttpStatus.BAD_REQUEST, restTemplate.exchange(
+                    "/chefs/" + chefId, HttpMethod.DELETE, bobRequest, String.class).getStatusCode());
+
+            assertEquals("[]", restTemplate.exchange(
+                    "/chefs", HttpMethod.GET, bobRequest, String.class).getBody());
+            assertEquals("[]", restTemplate.exchange(
+                    "/dishes", HttpMethod.GET, bobRequest, String.class).getBody());
+
+            Dishes savedDish = dishRepository.findById(dishId).orElseThrow();
+            assertEquals("Protected dish", savedDish.getName());
+            assertEquals("CREATED", savedDish.getStatus());
+            assertEquals(chefId, savedDish.getChef().getId());
+            assertEquals(aliceId, savedDish.getOwner().getId());
+            assertTrue(chefRepository.existsById(chefId));
+        } finally {
+            if (dishId != null) {
+                dishRepository.deleteById(dishId);
+            }
+            if (chefId != null) {
+                chefRepository.deleteById(chefId);
+            }
+            userRepository.deleteById(aliceId);
+            userRepository.deleteById(bobId);
+        }
     }
 
     @Test
@@ -211,12 +329,12 @@ class AuthIntegrationTest {
 
             ResponseEntity<String> cookResponse = cookFuture.get(10, TimeUnit.SECONDS);
             ResponseEntity<String> transferResponse = transferFuture.get(10, TimeUnit.SECONDS);
-            assertTrue(cookResponse.getStatusCode() == HttpStatus.OK
-                            || cookResponse.getStatusCode() == HttpStatus.CONFLICT,
-                    "Cook must either succeed or lose the optimistic-lock race");
-            assertTrue(transferResponse.getStatusCode() == HttpStatus.OK
-                            || transferResponse.getStatusCode() == HttpStatus.CONFLICT,
-                    "Transfer must either succeed or lose the optimistic-lock race");
+            long successfulRequests = Stream.of(cookResponse, transferResponse)
+                    .filter(response -> response.getStatusCode() == HttpStatus.OK).count();
+            long conflictingRequests = Stream.of(cookResponse, transferResponse)
+                    .filter(response -> response.getStatusCode() == HttpStatus.CONFLICT).count();
+            assertEquals(1, successfulRequests, "Exactly one concurrent operation must succeed");
+            assertEquals(1, conflictingRequests, "The losing operation must return a conflict");
 
             Dishes savedDish = dishRepository.findById(dishId).orElseThrow();
             Chef savedFirstChef = chefRepository.findById(firstChefId).orElseThrow();
