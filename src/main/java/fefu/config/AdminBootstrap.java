@@ -9,10 +9,13 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
+
 @Component
 public class AdminBootstrap implements ApplicationRunner {
 
     private static final String ADMIN_USERNAME = "admin";
+    private static final String UNINITIALIZED_PASSWORD = "!APP_ADMIN_PASSWORD_REQUIRED!";
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -28,13 +31,18 @@ public class AdminBootstrap implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (adminPassword == null || adminPassword.isBlank()) {
-            throw new IllegalStateException(
-                    "Set APP_ADMIN_PASSWORD before starting the application");
+        Optional<User> existingAdmin = userRepository.findByUsername(ADMIN_USERNAME);
+        if (existingAdmin.isPresent()
+                && !UNINITIALIZED_PASSWORD.equals(existingAdmin.get().getPassword())) {
+            return;
         }
 
-        User admin = userRepository.findByUsername(ADMIN_USERNAME)
-                .orElseGet(User::new);
+        if (adminPassword == null || adminPassword.isBlank()) {
+            throw new IllegalStateException(
+                    "Set APP_ADMIN_PASSWORD before initializing the admin account");
+        }
+
+        User admin = existingAdmin.orElseGet(User::new);
         admin.setUsername(ADMIN_USERNAME);
         admin.setPassword(passwordEncoder.encode(adminPassword));
         admin.setRole(Role.ADMIN);
