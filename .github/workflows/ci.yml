@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+      - empty-base
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 and Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compile project
+        run: |
+          mkdir -p ci-logs
+          set -o pipefail
+          mvn -B clean compile 2>&1 | tee ci-logs/compile.log
+
+      - name: Run unit and integration tests
+        run: |
+          mkdir -p ci-logs
+          set -o pipefail
+          mvn -B test 2>&1 | tee ci-logs/test.log
+
+      - name: Build executable JAR
+        run: |
+          mkdir -p ci-logs
+          set -o pipefail
+          mvn -B -DskipTests package 2>&1 | tee ci-logs/package.log
+
+      - name: Upload test reports and build logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-and-logs
+          if-no-files-found: warn
+          path: |
+            ci-logs/
+            **/target/surefire-reports/**
+            **/target/failsafe-reports/**
+
+      - name: Upload executable JAR
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-jar
+          path: target/*.jar
+          if-no-files-found: error
