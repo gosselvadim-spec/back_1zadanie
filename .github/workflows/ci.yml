@@ -29,21 +29,27 @@ jobs:
           cache: maven
 
       - name: Compile project
+        if: ${{ success() }}
+        continue-on-error: false
         run: |
           mkdir -p ci-logs
-          set -o pipefail
+          set -euo pipefail
           mvn -B clean compile 2>&1 | tee ci-logs/compile.log
 
       - name: Run unit and integration tests
+        if: ${{ success() }}
+        continue-on-error: false
         run: |
           mkdir -p ci-logs
-          set -o pipefail
+          set -euo pipefail
           mvn -B test 2>&1 | tee ci-logs/test.log
 
       - name: Build executable JAR
+        if: ${{ success() }}
+        continue-on-error: false
         run: |
           mkdir -p ci-logs
-          set -o pipefail
+          set -euo pipefail
           mvn -B -DskipTests package 2>&1 | tee ci-logs/package.log
 
       - name: Upload test reports and build logs
