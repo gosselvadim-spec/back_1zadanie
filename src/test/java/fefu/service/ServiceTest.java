@@ -362,4 +362,9 @@ class ServiceTest {
 
         verify(chefRepository).delete(chef);
     }
+
+    @Test
+    void intentionallyBrokenCiTest() {
+        fail("Intentional failure for the CI demonstration pull request");
+    }
 }
