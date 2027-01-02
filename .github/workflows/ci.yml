@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 and Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Compile project
+        if: ${{ success() }}
+        continue-on-error: false
+        run: |
+          mkdir -p ci-logs
+          set -euo pipefail
+          mvn -B clean compile 2>&1 | tee ci-logs/compile.log
+
+      - name: Run unit and integration tests
+        if: ${{ success() }}
+        continue-on-error: false
+        run: |
+          mkdir -p ci-logs
+          set -euo pipefail
+          mvn -B test 2>&1 | tee ci-logs/test.log
+
+      - name: Build executable JAR
+        if: ${{ success() }}
+        continue-on-error: false
+        run: |
+          mkdir -p ci-logs
+          set -euo pipefail
+          mvn -B -DskipTests package 2>&1 | tee ci-logs/package.log
+
+      - name: Upload test reports and build logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-and-logs
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ci-logs/
+            **/target/surefire-reports/**
+            **/target/failsafe-reports/**
+            **/target/*.dump
+            **/target/*.dumpstream
+            **/hs_err_pid*.log
+
+      - name: Upload executable JAR
+        if: ${{ success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: executable-jar
+          retention-days: 14
+          path: target/*.jar
+          if-no-files-found: error
