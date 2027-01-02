@@ -9,7 +9,7 @@ GitHub Actions запускает компиляцию, unit-тесты, инт�
 Интеграционные тесты используют PostgreSQL 18 в Testcontainers. Отчёты тестов и логи сохраняются как артефакт `test-results-and-logs` даже при падении проверки. После успешной сборки JAR доступен в артефакте `executable-jar`.
 
 - Успешный pull request: [PR #9](https://github.com/gosselvadim-spec/back_1zadanie/pull/9)
-- Pull request с намеренно сломанным тестом: будет добавлен отдельной веткой для проверки отказа CI.
+- Pull request с намеренно сломанным тестом: [PR #10](https://github.com/gosselvadim-spec/back_1zadanie/pull/10).
 - Запуски CI в основной ветке: [GitHub Actions](https://github.com/gosselvadim-spec/back_1zadanie/actions/workflows/ci.yml?query=branch%3Amain)
 
 ## Требования к окружению
