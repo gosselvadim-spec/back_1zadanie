@@ -57,11 +57,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results-and-logs
+          retention-days: 14
           if-no-files-found: warn
           path: |
             ci-logs/
             **/target/surefire-reports/**
             **/target/failsafe-reports/**
+            **/target/*.dump
+            **/target/*.dumpstream
+            **/hs_err_pid*.log
 
       - name: Upload executable JAR
         if: ${{ success() }}
