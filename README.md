@@ -1,44 +1,34 @@
-# FEFU Kitchen Service
+# fefu-z
 
 [![CI](https://github.com/gosselvadim-spec/back_1zadanie/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gosselvadim-spec/back_1zadanie/actions/workflows/ci.yml?query=branch%3Amain)
 
-## CI/CD
+## Что нужно установить
 
-GitHub Actions запускает компиляцию, unit-тесты, интеграционные тесты и сборку исполняемого JAR при каждом push в `main` и при создании или обновлении pull request в `main`.
+- Java 21
+- Maven 3.9 или новее
+- PostgreSQL 18
+- Docker для интеграционных тестов
 
-Интеграционные тесты используют PostgreSQL 18 в Testcontainers. Отчёты тестов и логи сохраняются как артефакт `test-results-and-logs` даже при падении проверки. После успешной сборки JAR доступен в артефакте `executable-jar`.
-
-- Успешный pull request: [PR #9](https://github.com/gosselvadim-spec/back_1zadanie/pull/9)
-- Pull request с намеренно сломанным тестом: [PR #10](https://github.com/gosselvadim-spec/back_1zadanie/pull/10).
-- Запуски CI в основной ветке: [GitHub Actions](https://github.com/gosselvadim-spec/back_1zadanie/actions/workflows/ci.yml?query=branch%3Amain)
-
-## Требования к окружению
-
-- Java 21;
-- Maven 3.9 или новее;
-- PostgreSQL 18 для запуска приложения;
-- Docker Desktop или Docker Engine для запуска интеграционных тестов через Testcontainers.
-
-Параметры подключения к PostgreSQL задаются переменными окружения:
+Переменные приложения:
 
 ```text
 DB_URL=jdbc:postgresql://localhost:5432/mydb
 DB_USERNAME=user
 DB_PASSWORD=password
-APP_ADMIN_PASSWORD=<пароль администратора при первой инициализации>
+APP_ADMIN_PASSWORD=admin123
 ```
 
-Миграции базы данных применяются автоматически через Flyway.
+Миграции базы применяются Flyway.
 
-## Сборка
+## Сборка и тесты
 
 ```bash
 mvn clean package
 ```
 
-Для выполнения интеграционных тестов Docker должен быть запущен.
+Интеграционные тесты запускают PostgreSQL 18 через Testcontainers.
 
-## Запуск из собранного JAR
+## Запуск JAR
 
 ```bash
 DB_URL=jdbc:postgresql://localhost:5432/mydb \
@@ -57,3 +47,9 @@ $env:DB_PASSWORD = "password"
 $env:APP_ADMIN_PASSWORD = "admin123"
 java -jar target/fefu-z-1.0-SNAPSHOT.jar
 ```
+
+## Ссылки
+
+- Успешный PR: https://github.com/gosselvadim-spec/back_1zadanie/pull/9
+- PR с ошибкой в тесте: https://github.com/gosselvadim-spec/back_1zadanie/pull/10
+- Успешный запуск в main: https://github.com/gosselvadim-spec/back_1zadanie/actions/runs/53287698092
